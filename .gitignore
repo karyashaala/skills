@@ -1,0 +1,7 @@
+# Managed by the Claude app: skills synced from the claude.ai account and their deleted copies.
+# They arrive on every signed-in machine by themselves, and their folder names carry account ids.
+synced/
+.trash/
+.DS_Store
+__pycache__/
+*.pyc

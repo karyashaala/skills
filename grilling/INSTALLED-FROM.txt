@@ -1,0 +1,1 @@
+source: mattpocock/skills (MIT), installed 2026-09-19 alongside grill-with-docs @ c55ee46; exact commit not recorded, local edits since

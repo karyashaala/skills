@@ -1,0 +1,1 @@
+source: mattpocock/skills @ c55ee46 (2026-09-19), local additions: BEGINNER-MODE.md + 'Beginner mode' sections + Codex loading note
