@@ -273,5 +273,6 @@ non-obvious thing it taught about the codebase, in plain English.
   wakes, unwatch and use babysit-pr's `pr-wait --until green` under Monitor).
 - Limits: a Codex alarm child can sleep for hours in 4-minute steps and its report wakes this
   thread after a limit reset (unknown); the usage script works (yes, 2026-10-23: printed
-  5-hour and 7-day windows); Bash `run_in_background` survives a turn boundary inside the app (unknown,
-  assumed no).
+  5-hour and 7-day windows); Bash `run_in_background` survives a turn boundary inside the app (yes,
+  2026-10-31 PB5: a background `until` loop finished 9 minutes after the turn ended and its
+  completion woke the thread).
