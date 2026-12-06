@@ -13,8 +13,8 @@ Which role a ticket gets, and at what effort, is decided by `routing.md` in this
 | implementer-ui | claudeAgent | claude-opus-5-5 | high; xhigh when the ticket says `Effort: xhigh` | web and mobile UI tickets |
 | planner | the implementer role that will build the ticket | same as that implementer | the approach discussion before hard or wander-prone tickets (routing.md) |
 | sub-orchestrator | claudeAgent | claude-opus-5-5 | high | run-track: runs one ticket's /build loop in its own thread |
-| verifier | codex / gpt-6-astra / high — or claudeAgent / claude-fable-5-1 / high when the acceptance exercises the Claude provider or the app's Claude session, or a Codex verifier already failed the item | | build (exercises acceptance by running the app) |
-| reviewer-claude | claudeAgent | claude-opus-5-5 — claude-fable-5-1 when implementer-ui (Opus) wrote the change, so no model reviews its own work | high; xhigh with `thorough` | multi-review, every round |
+| verifier | codex / gpt-6-astra / high — or claudeAgent / claude-fable-5-2 / high when the acceptance exercises the Claude provider or the app's Claude session, or a Codex verifier already failed the item | | build (exercises acceptance by running the app) |
+| reviewer-claude | claudeAgent | claude-opus-5-5 — claude-fable-5-2 (never above high, even with `thorough`) when implementer-ui (Opus) wrote the change, so no model reviews its own work | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-astra | codex | gpt-6-astra | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-sol | codex | gpt-6.1-sol | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-coderabbit | CLI, not an agent | coderabbit | — | multi-review, round 1 only |
@@ -31,10 +31,11 @@ effort, so record what the child reports in the LOG line.
 Model-tier rules:
 - Never Sonnet or Haiku. Opus only in the roles above (the user 2026-10-11, generalized 2026-10-17):
   never a server or contracts implementer, never the main track orchestrator unless the user says so.
+- Fable 5.2 (the user, 2026-11-11): effort `high` at most, in every role and every skill; never `xhigh` or above.
 - Fable is the scarce pool (about half the Claude allowance goes to Fable, Theo Sept 2026). It
   reviews only changes Opus wrote, verifies when Claude matters, and runs the main thread. Never
   an implementer.
-- Rejected at spawn: `claude-fable-5-1` → `claude-fable-5`; `gpt-6-astra` → `gpt-5.6-terra`;
+- Rejected at spawn: `claude-fable-5-2` → `claude-fable-5-1`; `gpt-6-astra` → `gpt-5.6-terra`;
   `gpt-6.1-sol` → `gpt-5.6-sol`. Retry once, same effort, and say so in the report.
 - Usage limits (Claude or Codex): follow `limits.md` in this folder — read the windows before
   spending, pace Claude children, snapshot the tree, pause the step, set the alarm, resume.
@@ -102,7 +103,7 @@ The subthread tools do not exist on `main` (formerly `v2`); do not wait for them
 commands: codex roles `codex exec -c model="<model>" -c model_reasoning_effort="<effort>" "<prompt>"`
 (retry once without the `-c` flags if the model is rejected); claudeAgent roles via the Agent tool
 (`subagent_type: "general-purpose"`, `model: "opus"` or `"fable"` per the role). CodeRabbit is
-always a CLI: `coderabbit review --agent --type uncommitted > /tmp/multi-review-<ID>/coderabbit.txt`
+always a CLI: `coderabbit review --agent --type uncommitted --include-untracked > /tmp/multi-review-<ID>/coderabbit.txt`
 (or `--committed --base-commit <sha>`; free tier ≈ 3 reviews per hour and a 150-file cap, so run
 it per directory with `--dir`). Say in the final report that Backend C was used.
 

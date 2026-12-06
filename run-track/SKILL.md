@@ -259,16 +259,16 @@ non-obvious thing it taught about the codebase, in plain English.
   spawn children (yes, 2026-10-23: Opus probe spawned a Sol child, relayed "pong"); completion
   wakes this thread as a "reached a terminal state" message (yes); `t3_thread_send` `steer`
   reaches a Codex child mid-turn (yes, 2026-10-23); a sub-orchestrator's INTERIM turn ends arrive
-  here as messages (no, 2026-10-26 PB1–PB4: only the terminal state is delivered; the Monitor on
-  `orchestrator-progress.md` is the live channel); `t3_thread_send` from this thread in a turn
+  here as messages (no, 2026-10-26 PB1–PB4; yes, 2026-11-11 T-M0: each INTERIM turn end arrives as a
+  "[completed]" provider-continuation task. This thread's Monitors were stopped when its session
+  restarted between turns, so the INTERIM messages are the reliable channel); `t3_thread_send` from this thread in a turn
   woken by a Monitor event (no, 2026-10-26: `parent_not_active`; the inbox line still worked); a
   sub-orchestrator's `schedule_task` alarm wakes it after a limit reset (yes, 2026-10-26 PB4: fired
   18:22, it resumed and deleted the task); a child's AskUserQuestion reaching the user (unknown — no
   sub-orchestrator asked in PB1–PB4).
 - Track worktree (2026-10-30): `t3_worktree_handoff` with `continuationPrompt` resumes the run
-  inside the worktree (unknown); a delegated child starts in the parent's worktree (code says
-  yes, `SubagentProjection.ts` copies the parent thread; not yet seen live — check the first
-  child's `pwd` in its progress file); `watch_pull_request` wakes on green when the repo has no
+  inside the worktree (yes, 2026-11-11 T-M0); a delegated child starts in the parent's worktree (yes, 2026-11-11 T-M0: the T01
+  sub-orchestrator printed the track worktree as its `pwd`); `watch_pull_request` wakes on green when the repo has no
   required checks (unknown: branch protection needs a paid plan on a private repo; if it never
   wakes, unwatch and use babysit-pr's `pr-wait --until green` under Monitor).
 - Limits: a Codex alarm child can sleep for hours in 4-minute steps and its report wakes this

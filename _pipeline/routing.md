@@ -33,7 +33,7 @@ server phase routed as M/L and client phase as UI, the second told exactly what 
   full Claude allowance, which is why it orchestrates tickets instead of Fable. Died once on
   repeated API errors mid-task (2026-09-06): when an Opus child ends `error`, inspect
   `git status --short` for half-done wiring before deciding anything.
-- **Claude Fable 5.1** (main orchestrator, reviewer-claude on Opus-written UI code, verifier when
+- **Claude Fable 5.2** (effort high at most; main orchestrator, reviewer-claude on Opus-written UI code, verifier when
   Claude matters). The strongest judge and strictest reviewer; the scarce pool. Spend it on
   judgement, never on typing code.
 - **CodeRabbit.** The only reviewer from outside both vendors. Free tier: about 3 reviews per
