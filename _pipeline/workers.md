@@ -1,7 +1,9 @@
 # Pipeline workers — the ONLY place model names, effort levels, and dispatch mechanics live
 
 Skills refer to workers by ROLE. This file maps each role to a concrete model and says how to
-spawn it. Change a model here and every skill follows. Never put a model name in a skill.
+spawn it. Change a model here and every skill follows. Skills never name a model or a version:
+they name the role (`implementer-ui`, `reviewer-claude`, …) or at most the vendor (a Claude
+seat, a Codex worker).
 Which role a ticket gets, and at what effort, is decided by `routing.md` in this folder.
 
 ## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed)
@@ -24,7 +26,7 @@ Which role a ticket gets, and at what effort, is decided by `routing.md` in this
 | deep-diver | codex | gpt-6-astra | high | the repo's `.agents/skills/upstream-watch` skill (UW-D7). Ships in the open-source repo, so it carries its own Worker line mirroring this row; change both together. |
 
 Codex effort values the pipeline uses: `xhigh`, `high`, `medium`, `low`. The 0.0.47 catalog
-also lists `max` / `ultra` (the old app rejected them); routing.md never asks for them. A Codex
+also lists `max` / `ultra`; routing.md never asks for them. A Codex
 child sometimes self-reports a lower effort than requested (2026-09-06); the spawn echo omits
 effort, so record what the child reports in the LOG line.
 
@@ -49,31 +51,15 @@ seat raised deserves the same weight as one both Codex seats raised. Disagreemen
 rounds (council-style): the fixer answers with evidence, the reviewer checks it; there are no
 refuters. Never drop CodeRabbit silently; a rate limit is "lower confidence", said out loud.
 
-## Dispatch — three backends; detect the live one at the start of every run
+## Dispatch — two backends; detect the live one at the start of every run
 
-Run ToolSearch for `mcp__chatandcode__subthread_spawn` and `mcp__chatandcode__delegate_task`
-(exact tool prefix may differ; search both names). Say in the first report which backend is live.
+Run ToolSearch for `mcp__chatandcode__delegate_task` (exact tool prefix may differ). Found →
+Backend B; not found (a plain terminal session) → Backend C. Say in the first report which
+backend is live.
 
-**Backend A — legacy subthreads (retired 2026-10-22).** ChatAndCode.app built from the old fork
-`main`, now `legacy/v1-main` (0.0.45/0.0.46). the user switched to 0.0.47 (built from `v2`) on 2026-10-22, so Backend B
-is live; keep this section only for a session inside an old app. Tools: `subthread_spawn`,
-`subthread_await`, `subthread_handoff`.
-1. Load once: ToolSearch `select:mcp__chatandcode__subthread_spawn,mcp__chatandcode__subthread_await`.
-2. Spawn with `title` (`"<ticket> <role> — <model short name>"`, e.g. `"RF09 implement — Opus 5.5"`),
-   `instanceId`, `model`, `reasoningEffort` from the table, and the prompt = the skill's text, then
-   the mailbox obligations from `mailbox.md`, then the stop rule below, verbatim.
-3. Spawn returns immediately. The child's final message is delivered to this thread as a new
-   message when it finishes, so end the turn. `subthread_await` is capped at about 300 s for a
-   Claude parent (the MCP client's ceiling); use it only for short jobs, never in a loop.
-4. The spawn result echoes `instanceId` and `model`. State them in the final report.
-5. No send-to-child tool exists on this backend: mid-flight instructions go through
-   `mailbox.md`; a runaway child is stopped by the user in the sidebar (tell them which one).
-6. A child that the user takes over in the sidebar reports only when the user sends it. Max 5 pending
-   children per thread. Children spawning children: allowed in principle, verify on first use.
-
-**Backend B — upstream delegated tasks (live since 2026-10-22).** Any app built from `v2`, which RF13 renamed to `main` on 2026-10-23
-(0.0.47 on). Tools in `apps/server/src/mcp/toolkits/orchestrator/tools.ts`; shapes verified in
-the running app 2026-10-23:
+**Backend B — upstream delegated tasks.** Tools in
+`apps/server/src/mcp/toolkits/orchestrator/tools.ts`; shapes verified in the running app
+2026-10-23:
 1. Load once: ToolSearch `select:mcp__chatandcode__delegate_task,mcp__chatandcode__task_status,mcp__chatandcode__t3_thread_send`.
    `orchestrator_capabilities` lists the live catalog; read it when a model id is rejected.
 2. Spawn with `delegate_task`: `task` (the skill's text, then the mailbox obligations, then the
@@ -97,7 +83,6 @@ the running app 2026-10-23:
    `delegate_task`.
 6. Stop a runaway child with `task_cancel` (like a user Stop). Children spawning children works
    (verified: an Opus child spawned a Sol child with `mode: "wait"` and relayed its answer).
-The subthread tools do not exist on `main` (formerly `v2`); do not wait for them.
 
 **Backend C — no app tools** (plain terminal session). From the repo root, as background
 commands: codex roles `codex exec -c model="<model>" -c model_reasoning_effort="<effort>" "<prompt>"`

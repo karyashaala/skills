@@ -1,15 +1,18 @@
 # Session limits — prevent, detect, pause, wake, resume
 
-Facts (verified 2026-10-17 in the app's code):
-- Neither the app you run today (old `main`) nor `v2` resumes a turn that hit a Claude usage
+Facts (verified 2026-10-17 in the app's code, except where dated):
+- The app does not resume a turn that hit a Claude usage
   limit. The turn ends failed with "Claude usage limit reached. Send the message again once the
-  limit resets." A child ends `error`; the orchestrator's own turn just ends. `v2` additionally
-  records `failure.class = "usage_limit"` with `resetAt` on the failed turn.
+  limit resets." A child ends `error`; the orchestrator's own turn just ends. The failed turn
+  records `failure.class = "usage_limit"` with `resetAt`.
 - Partial edits stay in the working tree. Nothing is lost unless something discards them.
-- Codex has its own usage limits (ChatGPT 5-hour and weekly windows). `v2` tracks them
-  (`account/rateLimits`); the old app does not, so a Codex child's error text is all there is.
-- Claude Code's own cron and background-task tools are session-only; whether they survive a
-  turn boundary inside the app is unverified. Do not rely on them for a wake-up.
+- Codex has its own usage limits (ChatGPT 5-hour and weekly windows). The app tracks them
+  (`account/rateLimits`), but no tool shows them to the orchestrator: a Codex child's error
+  text is all there is.
+- Claude Code's own cron tools are session-only, and whether they survive a turn boundary
+  inside the app is unverified: do not rely on them for a wake-up. A background Bash command
+  (`run_in_background`) does survive one; its completion woke the thread (2026-10-31). A
+  Monitor stopped when the session restarted between turns (2026-11-11).
 
 ## 1. Prevent — read the limits before spending (when the script can)
 
@@ -22,7 +25,7 @@ apply either way.
 
 Blind fallback (found 2026-10-18): the app logs every Claude turn's `rate_limit_event` to
 `~/.chatandcode/userdata/logs/provider/events.<threadId>.log`. The orchestrator's own thread
-id is in any `subthread_await` error ("calling thread '<id>'"). Read the newest
+id is `$CHATANDCODE_THREAD_ID` (verified 2026-12-05). Read the newest
 `"unifiedWindows":{...}` there for `five_hour` / `seven_day` utilization and `resetsAt` (epoch
 seconds, `date -r <n>`). A dead Claude child's log carries its `errorMessage` and reset time too.
 
@@ -75,16 +78,7 @@ On a limit hit, in this order:
    the other way round.
 4. Set the alarm when the reset is within 6 hours; beyond that, tell the user the reset time and
    stop the run cleanly.
-   - Backend A (old app only): spawn an **alarm** child, Codex / `gpt-6.1-sol` / low, title
-     `"alarm — <ID> limit resets <HH:MM>"`, prompt:
-     > You are an alarm clock, nothing else. Do not read or change any file. Loop: run
-     > `sleep 240` (if your shell tool takes a timeout, pass 300000 ms; if a sleep is cut
-     > short, just sleep again), then run `date +%H:%M`. When the local time is at or past
-     > <HH:MM>, reply with exactly: `ALARM <ID>: limit window should have reset at <HH:MM>` and
-     > stop. Never reply before that time.
-     Its report wakes this thread through the app's delivery of child reports. The woken turn
-     re-runs the limits script (or just retries the paused step once) and continues.
-   - Backend B (live since 2026-10-22): `schedule_task` with `{type:"fixed_time", timeOfDay:"<HH:MM>"}`,
+   - Backend B: `schedule_task` with `{type:"fixed_time", timeOfDay:"<HH:MM>"}`,
      `bindToCurrentThread: true`, prompt `/run-track resume`; delete the task in the resumed
      turn with `delete_scheduled_task`. No agent sleeps.
 5. End the turn with one line for the user: what is paused, until when, what keeps running.
@@ -93,11 +87,11 @@ On a limit hit, in this order:
 
 1. Read STATE.md, then run the limits script; if a window is still above threshold, re-arm
    the alarm and stop.
-2. For every child listed in STATE.md: `subthread_await` with a 60-second timeout. The app
-   reads the child's latest turn as its report, so a child that finished while this thread was
-   down returns its report now; `running` means it is still working; `error` text goes through
-   section 3.
-3. For children of a dead sub-orchestrator (they cannot be awaited from here): read
+2. For every child listed in STATE.md, read it once with `task_status` and its `taskId`:
+   `result_available` → its `summary` is the report it finished while this thread was down (an
+   error in it goes through section 3); `working` or `waiting_for_children` → leave it, its
+   completion wakes this thread. Never poll.
+3. For children of a dead sub-orchestrator (`task_status` reads only tasks this thread started): read
    `.scratch/orchestrate/<ID>/report-*.md`, which every worker writes before its final message
    (mailbox.md). Spawn a new sub-orchestrator with "Resumed run: read progress.md, the report
    files and `git status --short`; keep what is right; continue from the first unfinished

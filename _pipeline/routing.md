@@ -66,7 +66,7 @@ Default for every ticket. It keeps the main thread lean (the only compaction lev
 orchestrator has) and moves orchestration tokens off the Fable pool. The main thread orchestrates
 directly only when: the user asked for it; a sub-orchestrator already failed twice on this ticket;
 the ticket touches the live install, release infrastructure, or is the cutover (RF13); or the
-live dispatch backend cannot nest children (verify on first use under Backend A). For tier L the
+live dispatch backend cannot nest children (verify on first use). For tier L the
 main thread always runs the planner and judges the plan itself, then hands the approved plan to
 the sub-orchestrator.
 

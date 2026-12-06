@@ -1,8 +1,7 @@
 # Worker report format
 
 Every worker ends its final message with exactly this block and nothing after it. For a
-child thread this block IS the final message, which is what `task_status` returns as `summary`
-(Backend B) or `subthread_await` returned (Backend A).
+child thread this block IS the final message, which is what `task_status` returns as `summary`.
 
 ```
 VERDICT: pass | fail

@@ -1,6 +1,6 @@
 ---
 name: run-track
-description: Run a whole track of plan tickets end to end — routes each ticket to the right worker (Codex Sol or Astra by difficulty, Opus for UI), discusses the approach first when a ticket is hard, watches workers mid-flight, reviews in rounds with Opus + Astra + Sol + CodeRabbit, commits and closes out, one ticket at a time, in its own worktree on a `track/…` branch with one draft pull request per milestone that the user merges, with state on disk so a new thread can resume. Pass a track prefix or ticket IDs, e.g. `/run-track RF` or `/run-track RF09 RF12`, or `resume`.
+description: Run a whole track of plan tickets end to end — routes each ticket to the right worker by difficulty, discusses the approach first when a ticket is hard, watches workers mid-flight, reviews in rounds with /multi-review, commits and closes out, one ticket at a time, in its own worktree on a `track/…` branch with one draft pull request per milestone that the user merges, with state on disk so a new thread can resume. Pass a track prefix or ticket IDs, e.g. `/run-track RF` or `/run-track RF09 RF12`, or `resume`.
 disable-model-invocation: true
 ---
 
@@ -24,18 +24,18 @@ files are the source of truth):
 - One command runs the whole track; the user is not watching in real time.
 - Every worker is a child thread in the app (sidebar-visible). Not the Workflow tool: it hides
   Codex children from the Agents panel (decision 2026-10-11).
-- Codex Astra or Sol implements, chosen by difficulty; the orchestrator picks the reasoning
-  effort. Opus 5.5 implements UI. Hard or wander-prone tickets: discuss the approach first (the
+- A Codex worker implements, chosen by difficulty; the orchestrator picks the reasoning
+  effort. A Claude worker implements UI (models: workers.md). Hard or wander-prone tickets: discuss the approach first (the
   planner), then implement the approved plan. While a worker runs, ask what it is doing, has
   done, will do next, and whether it is stuck. Codex keeps trying unnecessary things to finish;
   stop that early.
-- Review every ticket with Fable 5.1 + Codex Astra + CodeRabbit; fixes go to Astra, Sol or Opus.
-  (2026-10-30: now Opus 5.5 + Astra + Sol + CodeRabbit in council-style rounds — /multi-review.)
+- Review every ticket in council-style rounds with /multi-review (seats in workers.md); fixes
+  go to the fixer role routing.md picks.
 - (2026-10-30) Each run works in its own worktree on a `track/<prefix>-m<n>` branch, pushes after
   every ticket, and keeps one draft pull request per milestone; the user merges it as part of the
   milestone gate, so `main` only gets code CI has already passed. Pushing that branch and opening
   that PR is the user's standing request (AGENTS.md: no PR unless asked; this is the ask).
-- A per-ticket Opus 5.5 sub-orchestrator may run the ticket: give it full instructions, have it
+- A per-ticket sub-orchestrator may run the ticket: give it full instructions, have it
   spawn its own children, and have it report back; wake it for updates.
 - Keep tokens under control: lean main thread, avoid session-limit hits, state on disk so
   summarization loses nothing.
@@ -48,8 +48,8 @@ files are the source of truth):
 - It cannot invoke `/compact` or `/clear`. Context is summarized automatically; the defenses are
   sub-orchestrators (per-ticket churn stays in their threads), reports instead of diffs, and
   STATE.md. the user can run `/compact` between tickets or start a new `/run-track resume` thread.
-- Under Backend A it cannot message a running child; the mailbox is the channel. Under Backend B
-  (live since 2026-10-22) `t3_thread_send` steer reaches a running child; the mailbox stays the record.
+- It reaches a running child only through `t3_thread_send` steer (Backend B); otherwise the
+  mailbox is the channel, and it stays the record either way.
 - It cannot decide for the user: a change to what a ticket builds is one inline yes/no, recorded in
   `plan/CORRECTIONS.md`; a second stop on the same ticket blocks it.
 
@@ -89,7 +89,7 @@ files are the source of truth):
      stop.
 2. Backend: ToolSearch per workers.md; say which one is live. The first time a backend is used,
    verify that a child can spawn children: spawn a trivial sub-orchestrator whose only job is to
-   spawn a trivial Sol child ("reply with the word pong") and relay the answer. Record the result
+   spawn a trivial implementer-sol child ("reply with the word pong") and relay the answer. Record the result
    in STATE.md and in the "Verify on first use" list below so it is never re-checked.
 2b. Limits: run `~/.claude/skills/_pipeline/claude-limits.sh`; write the result (or its
    one-line reason) into STATE.md's `limits:` line; apply limits.md section 1 before the first
@@ -103,7 +103,7 @@ files are the source of truth):
 5. Write `.scratch/orchestrate/STATE.md` (create the folder; it is gitignored via
    `.git/info/exclude`) and rewrite it at every status change — it is the resume point:
    ```
-   track: <prefix> · milestone: M<n> · backend: A|B|C · nesting verified: yes|no|unknown · started: <date>
+   track: <prefix> · milestone: M<n> · backend: B|C · nesting verified: yes|no|unknown · started: <date>
    branch: track/<prefix>-m<n> · worktree: <path> · pr: <url | none yet> · last push: <sha | none> · ci: green|red|pending|none
    main at branch point: <n> commits not on origin/main (<subjects> | none)
    queue: one line per ticket — <ID> <status> <tier> <note>
@@ -171,9 +171,9 @@ files are the source of truth):
 Everything is in `_pipeline/limits.md`; the short form: read the windows before every Claude
 spawn when the script has a token; never more than two Claude children at once; on a hit,
 snapshot the dirty tree to a patch, mark the step `paused` in STATE.md, keep the other
-provider's steps going, set the alarm (a scheduled task under Backend B; a sleeping Codex child
-only under Backend A) when the reset is within six hours, and end the turn with one line for the user. `resume`
-collects finished children's reports with a short await, reads report files for children whose
+provider's steps going, set the alarm (a scheduled task, Backend B) when the reset is within six
+hours, and end the turn with one line for the user. `resume` reads finished children's reports
+with `task_status`, reads report files for children whose
 parent died, and re-spawns dead workers with the resumed-run preamble. The orchestrator cannot
 notice its own death; STATE.md and the report files are what make a dead orchestrator cheap.
 
@@ -247,14 +247,6 @@ non-obvious thing it taught about the codebase, in plain English.
 
 ## Verify on first use — write the answer into STATE.md, then update this list
 
-- Backend A: a sub-orchestrator can spawn its own children (yes, 2026-10-17: Opus probe spawned
-  a Sol child, relayed "pong" in 11 s); its FINAL arrives here as a separate message (yes in the
-  probe; RF08's FINAL at 13:34 was not delivered within 11 minutes while `subthread_await`
-  returned it at once; again 2026-10-18 RF12, FINAL 15:01 undelivered at 15:20 — when a
-  progress file shows FINAL and no message arrives, await once with a short timeout); its INTERIM turn ends arrive here as separate messages (yes, 2026-10-17, RF08); a child's
-  AskUserQuestion reaches the user (yes, 2026-10-18 RF12: the user answered in the child thread within
-  4 min; a `subthread_await` right after its `stuck` line returned `running`, not
-  `needs-human-input`, so tell the user which child to open instead of waiting on that status).
 - Backend B: `delegate_task` field names (yes, 2026-10-23, recorded in workers.md); a child can
   spawn children (yes, 2026-10-23: Opus probe spawned a Sol child, relayed "pong"); completion
   wakes this thread as a "reached a terminal state" message (yes); `t3_thread_send` `steer`
@@ -271,8 +263,7 @@ non-obvious thing it taught about the codebase, in plain English.
   sub-orchestrator printed the track worktree as its `pwd`); `watch_pull_request` wakes on green when the repo has no
   required checks (unknown: branch protection needs a paid plan on a private repo; if it never
   wakes, unwatch and use babysit-pr's `pr-wait --until green` under Monitor).
-- Limits: a Codex alarm child can sleep for hours in 4-minute steps and its report wakes this
-  thread after a limit reset (unknown); the usage script works (yes, 2026-10-23: printed
+- Limits: the usage script works (yes, 2026-10-23: printed
   5-hour and 7-day windows); Bash `run_in_background` survives a turn boundary inside the app (yes,
   2026-10-31 PB5: a background `until` loop finished 9 minutes after the turn ended and its
   completion woke the thread).

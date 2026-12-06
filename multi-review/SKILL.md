@@ -1,6 +1,6 @@
 ---
 name: multi-review
-description: Review and commit the uncommitted changes in rounds — three agent reviewers (a Claude seat, Codex Astra, Codex Sol) plus CodeRabbit in round 1, one ledger of findings with stable ids, the fixer answers every finding (fix, disagree with evidence, or decline as out of scope), each reviewer re-checks only the changed code and its own findings, a score out of 10 per reviewer per round, build + test gate, one commit. Called by /build and /run-track; also usable standalone. Pass `thorough` or `brief <path>`.
+description: Review and commit the uncommitted changes in rounds — three agent reviewers (one Claude seat, two Codex seats) plus CodeRabbit in round 1, one ledger of findings with stable ids, the fixer answers every finding (fix, disagree with evidence, or decline as out of scope), each reviewer re-checks only the changed code and its own findings, a score out of 10 per reviewer per round, build + test gate, one commit. Called by /build and /run-track; also usable standalone. Pass `thorough` or `brief <path>`.
 disable-model-invocation: true
 ---
 
@@ -109,13 +109,13 @@ Stage all the uncommitted work (implementation + review fixes) and commit as one
 
 - Which models actually reviewed, from the spawn echoes, and that the orchestrator only judged.
 - Any reviewer skipped, rate-limited, substituted, or run through the fallback path.
-- The score table — one row per reviewer, one column per round:
+- The score table — one row per reviewer, named by the model in its spawn echo, one column per round:
   ```
   Rounds: 2
   | Reviewer | Round 1 | Round 2 |
-  | Opus 5.5 | 6/10 | 9/10 |
-  | Astra    | 7/10 | 9/10 |
-  | Sol      | 8/10 | 9/10 |
+  | <Claude seat's model> | 6/10 | 9/10 |
+  | <Codex seat's model>  | 7/10 | 9/10 |
+  | <Codex seat's model>  | 8/10 | 9/10 |
   ```
 - What was fixed; which findings ended `resolved` on the fixer's evidence and what the evidence was; which were declined as out of scope (the follow-up list); which went to the user and what they decided.
 - Test results and the commit hash.

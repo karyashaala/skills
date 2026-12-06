@@ -1,8 +1,8 @@
 # Mailbox — mid-flight check-ins between the orchestrator and a running worker
 
 Why: the user wants to know what a worker is doing, has done, plans next, and whether it is stuck,
-while it runs (2026-10-11, 2026-10-17). Backend A has no send-to-child tool, so two files carry
-the conversation. Backend B adds `t3_thread_send` (see workers.md); the files stay as the record.
+while it runs (2026-10-11, 2026-10-17). Two files carry the conversation; under Backend B,
+`t3_thread_send` also delivers it at once (see workers.md), and the files stay as the record.
 
 ## Paths — durable, gitignored, inside the worktree
 
@@ -57,8 +57,7 @@ note it in the LOG line.
    - nothing for 25 minutes on a phase the plan sized as small — first look at
      `git status --short` and the child in the sidebar, then write "Report now".
    The inbox is advisory: the worker reads it at phase boundaries only. For an emergency
-   (deleting files, pushing, editing fenced files) stop the child: Backend A → tell the user which
-   child to Stop in the sidebar; Backend B → `task_cancel`.
+   (deleting files, pushing, editing fenced files) stop the child with `task_cancel`.
 4. Backend B: send the same text with `t3_thread_send` `mode: "steer"` for immediate delivery.
 5. Asking for an update costs one inbox line: `N. Report now.` Expect the four lines within the
    worker's next phase. Do not ask more often than once per phase; it is a context cost to the

@@ -99,4 +99,4 @@ Then `AGENTS.md` at the repo root. If the file already contains a `## Plan disci
 
 ## Step 5 — afterwards
 
-Finish with one commit: `plan: <what was planned>` — same rule as amend, the prefix is `ticket-drift.sh`'s anchor. Then tell the user, in plain English: which ticket to run first, that implementation happens via `/build <ID>` (Codex writes the code, Fable orchestrates), and — if the brief says serious product — that reviews should run `thorough`. Do not start implementing.
+Finish with one commit: `plan: <what was planned>` — same rule as amend, the prefix is `ticket-drift.sh`'s anchor. Then tell the user, in plain English: which ticket to run first, that implementation happens via `/build <ID>` (an implementer agent writes the code; the orchestrator routes and judges), and — if the brief says serious product — that reviews should run `thorough`. Do not start implementing.

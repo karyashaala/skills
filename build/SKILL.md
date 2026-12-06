@@ -1,13 +1,13 @@
 ---
 name: build
-description: Stage 4 of the app pipeline — implement exactly one ticket from plan/tickets/ (pass the ID, e.g. T04). The implementer routing.md picks (Codex Sol or Astra, Opus for UI) writes the code after an approach discussion when the ticket is hard, a verifier exercises acceptance, /multi-review reviews in rounds and commits. Visual screenshot step runs when the project declares a design spec. /run-track calls this per ticket.
+description: Stage 4 of the app pipeline — implement exactly one ticket from plan/tickets/ (pass the ID, e.g. T04). The implementer routing.md picks writes the code after an approach discussion when the ticket is hard, a verifier exercises acceptance, /multi-review reviews in rounds and commits. Visual screenshot step runs when the project declares a design spec. /run-track calls this per ticket.
 disable-model-invocation: true
 ---
 
-Implement one ticket, exactly. "Fable" below means the orchestrator running this skill — under /run-track that is usually an Opus sub-orchestrator, and every rule applies to it unchanged. Argument: a ticket ID like `T04`. If none is given, read `plan/tickets/`, propose the lowest-numbered open ticket whose dependencies are all done, and confirm with the user before starting.
+Implement one ticket, exactly. "The orchestrator" below is whoever runs this skill — this thread, or under /run-track a per-ticket sub-orchestrator — and every rule applies to it unchanged. Argument: a ticket ID like `T04`. If none is given, read `plan/tickets/`, propose the lowest-numbered open ticket whose dependencies are all done, and confirm with the user before starting.
 
 Read first, every run:
-- `~/.claude/skills/_pipeline/workers.md` — roles, models, the live dispatch backend (`delegate_task`, Backend B, since 2026-10-22), fallback.
+- `~/.claude/skills/_pipeline/workers.md` — roles, models, how to dispatch (`delegate_task`), fallback.
 - `~/.claude/skills/_pipeline/report-format.md` — the block every worker ends with.
 - `~/.claude/skills/_pipeline/ticket-format.md` — the definition of "done".
 - `~/.claude/skills/_pipeline/routing.md` — which implementer role and effort this ticket gets, and whether the approach is discussed first.
@@ -16,17 +16,17 @@ Read first, every run:
 
 ## Division of labor
 
-- **The implementer writes the code.** Fable never implements a ticket itself. Exception: only if the user explicitly says so for that ticket.
+- **The implementer writes the code.** The orchestrator never implements a ticket itself. Exception: only if the user explicitly says so for that ticket.
 - **The verifier exercises acceptance** by running the app. Reading code does not count.
 - **/multi-review is the single review layer:** three agent reviewers plus CodeRabbit, rounds until they are satisfied (the fixer fixes or disagrees with evidence), build+test gate, commit. Build does NOT run its own auditors first — that used to review the same diff twice and doubled the cost.
-- **Fable orchestrates and judges.** It writes the brief, reads the workers' compact reports, spot-reads only the lines a disputed finding cites, and makes every decision.
+- **The orchestrator routes and judges.** It writes the brief, reads the workers' compact reports, spot-reads only the lines a disputed finding cites, and makes every decision.
 
 ## Reading discipline — size-gated
 
 After the implementer finishes, run `git diff --stat` (never a bare `git diff` by reflex).
 
-- **Small diff (under ~200 changed lines):** Fable may read the full diff ONCE, before writing the brief. That is cheaper and faster than writing blind and dispatching workers to describe it.
-- **Large diff (over ~200 lines):** Fable never reads the whole diff. Inputs are the stat, the implementer's summary, and worker reports. Open a file only to settle a specific finding, and only the cited region (±30 lines).
+- **Small diff (under ~200 changed lines):** The orchestrator may read the full diff ONCE, before writing the brief. That is cheaper and faster than writing blind and dispatching workers to describe it.
+- **Large diff (over ~200 lines):** The orchestrator never reads the whole diff. Inputs are the stat, the implementer's summary, and worker reports. Open a file only to settle a specific finding, and only the cited region (±30 lines).
 
 Either way, the line-by-line review is done by the workers in /multi-review, never by the orchestrator.
 
@@ -55,7 +55,7 @@ Route first with `_pipeline/routing.md`: the tier (S, M, L or UI) decides the im
 
 - Confirm from the spawn echo which model and effort actually ran; say so in the final report.
 - Implementer fails entirely → STOP. Never implement in Claude instead.
-- Implementer reports the ticket can't be done as written → this is a **decision for the user, made inline**, not automatically a blocked ticket. Fable first checks the implementer's claim against the code (open only the cited region). Then ask the user ONE plain-English yes/no question with AskUserQuestion: what the ticket said, what the code actually does, the exact proposed deviation (files, rough line count, which fence it crosses), and a recommendation.
+- Implementer reports the ticket can't be done as written → this is a **decision for the user, made inline**, not automatically a blocked ticket. The orchestrator first checks the implementer's claim against the code (open only the cited region). Then ask the user ONE plain-English yes/no question with AskUserQuestion: what the ticket said, what the code actually does, the exact proposed deviation (files, rough line count, which fence it crosses), and a recommendation.
   - **User says yes** → append a row to `plan/CORRECTIONS.md` (date · ticket · plan said · reality · decision: approved inline, what was allowed), add the extra files/tests to the review brief's G-checklist so /multi-review holds the implementer to exactly the approved scope, re-dispatch the implementer with the approval quoted verbatim, and continue. One approval per ticket; a second stop on the same ticket means the ticket is wrong, not the code — block it.
   - **User says no, or the deviation changes what the ticket builds, touches a D-record, a milestone gate, a contract, or another ticket's ownership** → set Status `blocked (<reason>)`, relay the implementer's reasoning verbatim, and STOP. That is `/plan amend` territory.
   - The line between the two: an inline approval changes *how* the ticket meets its acceptance; anything that changes *what* the acceptance is goes to amend. RB03's typecheck repairs and RB04's desktop state root were inline-sized; D14 (mode lock) was not.
@@ -66,7 +66,7 @@ Spawn ONE **verifier** (single, because it runs the app — two would fight over
 
 > Read the ticket at \<path\>. For each Acceptance item, actually exercise it — run the app or command and observe behavior; reading code does not count. Items marked (device) are NOT exercised: report them as `→ M<n> gate`. Report one line per item: `<item> → verified (what you observed)` or `→ NOT verified (why)`. Never claim verified for anything you didn't exercise. End with the standard VERDICT/FINDINGS block.
 
-While the verifier runs, Fable writes the review brief (Step 3) — it does not depend on the verifier's result.
+While the verifier runs, the orchestrator writes the review brief (Step 3) — it does not depend on the verifier's result.
 
 ## Step 3 — write the review brief
 
@@ -91,7 +91,7 @@ Runs only when BOTH hold: `plan/INDEX.md` has a Design spec row, AND the project
 
 1. Update the project's scene list (location per the snap skill) with scenes for what this ticket built, derived from its acceptance items and the design screen IDs. Keep scenes robot-achievable; simulate where needed and note the simulation in the scene.
 2. Invoke the `snap` skill with the ticket ID as label. It dispatches the **snapper** role against a sandboxed app instance and reports one line per scene.
-3. **Fable judges the images itself** — judging is never delegated. Read every PNG; check new scenes against the V-criteria and the spec, and every pre-existing scene against the previous run (regression net).
+3. **The orchestrator judges the images itself** — judging is never delegated. Read every PNG; check new scenes against the V-criteria and the spec, and every pre-existing scene against the previous run (regression net).
 4. Confirmed visual drift → corrective implementer run citing the scene and the spec line, then re-snap. Two failed rounds → STOP and report with the artifact link.
 
 Screenshots never justify checking a `(device)` box.
