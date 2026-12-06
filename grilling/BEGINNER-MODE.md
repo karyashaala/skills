@@ -22,7 +22,8 @@ Each question has these parts, in this order:
    - Option A: ... (means X for you, costs Y)
    - Option B: ... (means X for you, costs Y)
    If an option's name is itself jargon ("event-sourced", "optimistic update"), explain the
-   option too, not just the question.
+   option too, not just the question. When the options differ on several trade-offs, also
+   show them as a decision card with the `explainer` skill.
 4. **Your recommendation and why**, marked with ➡️. The user usually cannot judge the trade-off
    yet; the reasoning is how they learn. Say what a professional would weigh.
 5. **Exits:** end with "Say *skip* if you already know this, or *go deeper* if you want the full

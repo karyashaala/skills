@@ -36,7 +36,7 @@ On the other machine: `cd ~/.claude/skills && git pull`.
 
 | Skills | Source |
 | --- | --- |
-| `_pipeline` (shared files), `shape`, `architect`, `plan`, `build`, `multi-review`, `run-track`, `merge-upstream`, `ui-build` (deprecated) | written here |
+| `_pipeline` (shared files), `shape`, `architect`, `plan`, `build`, `multi-review`, `run-track`, `merge-upstream`, `explainer`, `ui-build` (deprecated) | written here |
 | `babysit-pr`, `file-pr`, `full-send`, `full-stop`, `leaving-pr-comments`, `modernize`, `sol-loop`, `takeover` | [t3dotgg/tstack](https://github.com/t3dotgg/tstack), MIT, see `licenses/tstack-MIT.txt` |
 | `diagnosing-bugs`, `domain-modeling`, `grill-with-docs`, `grilling` | [mattpocock/skills](https://github.com/mattpocock/skills), MIT, see `licenses/mattpocock-skills-MIT.txt`, with local edits |
 

@@ -11,7 +11,7 @@ Read `plan/00-brief.md` (if it's missing, tell the user to run /shape first and 
 Go through the standard menu below and decide honestly for each: is this **genuinely open** for THIS app, or does it have a **boring default**?
 
 - **Boring default** → write the one-line record yourself (e.g. "D5 — Hosting: Vercel, because the user already deploys there"). Choose boring technology: the well-worn option the user already knows beats the exciting one for an MVP. Do NOT interview the user about these — just show the list at the end so they can veto.
-- **Genuinely open** (usually only 2–3 per app) → interview, **one decision at a time**: frame in plain English what is being decided and why it matters for this app, give concrete options with trade-offs, recommend one with reasoning. Use AskUserQuestion when available. The user decides.
+- **Genuinely open** (usually only 2–3 per app) → interview, **one decision at a time**: frame in plain English what is being decided and why it matters for this app, give concrete options with trade-offs, recommend one with reasoning. When the options differ on several trade-offs, also show them as a decision card with the `explainer` skill. Use AskUserQuestion when available. The user decides.
 
 Standard menu (adapt to the brief, don't force it): where data lives · how users sign in (or whether v1 needs accounts at all) · client/server split (static site, server-rendered, API + client) · hosting and deployment · external services/APIs · anything the brief makes unusual.
 

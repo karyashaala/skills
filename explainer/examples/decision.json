@@ -1,0 +1,41 @@
+{
+  "kind": "decision",
+  "question": "Where should the app keep a user's unsent drafts?",
+  "why": "If the app closes mid-sentence, the draft is either saved or lost. Where it is saved decides whether it follows the user to their other devices, and how much work it takes to build.",
+  "example": "You start a long message on your laptop, the battery dies, and you pick up your phone.",
+  "options": [
+    {
+      "id": "A",
+      "name": "Only this browser",
+      "summary": "Save it in the browser's own storage (`localStorage`).",
+      "gives": ["Works offline and takes about an hour to build", "Nothing new on the server"],
+      "costs": ["The draft stays on the device that wrote it", "Clearing browser data deletes it"]
+    },
+    {
+      "id": "B",
+      "name": "On the server",
+      "summary": "Save it in the database with the rest of the user's data.",
+      "gives": ["The draft appears on every device", "Survives a cleared browser"],
+      "costs": ["A new table and API route to build and test", "Needs a connection to save"]
+    },
+    {
+      "id": "C",
+      "name": "Both",
+      "summary": "Save in the browser at once, copy to the server when online.",
+      "gives": ["Fast, works offline, and shows up on every device"],
+      "costs": [
+        "Two copies can disagree, so you need a rule for which one wins",
+        "The most code of the three"
+      ]
+    }
+  ],
+  "compare": [
+    { "label": "Follows you to other devices", "values": { "A": "No", "B": "Yes", "C": "Yes" } },
+    { "label": "Works offline", "values": { "A": "Yes", "B": "No", "C": "Yes" } },
+    { "label": "Work to build", "values": { "A": "An hour", "B": "A day", "C": "Several days" } }
+  ],
+  "recommend": {
+    "id": "A",
+    "why": "It takes an hour and covers the common case, a reload or a crash. Move to C later, only if people actually ask for their drafts on another device."
+  }
+}

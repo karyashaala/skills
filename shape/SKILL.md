@@ -10,7 +10,7 @@ Turn a raw app idea into a one-page brief at `plan/00-brief.md`. The brief is th
 
 - **One question at a time.** Never stack questions.
 - **Plain English.** Strip jargon; say what is being decided and why it matters for THIS idea.
-- **Concrete options with trade-offs, and recommend one with reasoning.** The user is learning how pros think — the recommendation and its "why" are the lesson.
+- **Concrete options with trade-offs, and recommend one with reasoning.** The user is learning how pros think — the recommendation and its "why" are the lesson. When the options differ on several trade-offs, also show them as a decision card with the `explainer` skill.
 - Use the AskUserQuestion tool when available; otherwise ask in prose.
 
 **First question, always: project size.**

@@ -16,7 +16,7 @@ Read `plan/00-brief.md` and `plan/01-architecture.md`. If the brief is missing, 
 
 1. Read `plan/INDEX.md`, `plan/CORRECTIONS.md`, `plan/FEEDBACK.md` (whichever exist), every ticket's Status line, and `git log --oneline` since the last commit whose message starts with `plan:`. Then run `~/.claude/skills/_pipeline/ticket-drift.sh all`: per open, in-progress and blocked ticket it lists every cite that is missing from the tree or touched since the ticket's base commit, and every dependency that is not in this tree. That output, not memory, is what "drifted" means in the next step.
 2. Write a 5–10 line summary for the user: what was planned, what shipped, what drifted, what feedback is waiting. Confirm it before planning anything.
-3. Any decision the replan needs (drop a feature? change an architecture record? reorder milestones?) is asked one at a time, in plain English, with options, trade-offs, and a recommendation. Architecture changes get a new D-record in `plan/01-architecture.md` with the old one marked `Superseded by D<n>` — never deleted.
+3. Any decision the replan needs (drop a feature? change an architecture record? reorder milestones?) is asked one at a time, in plain English, with options, trade-offs, and a recommendation. When the options differ on several trade-offs, also show them as a decision card with the `explainer` skill. Architecture changes get a new D-record in `plan/01-architecture.md` with the old one marked `Superseded by D<n>` — never deleted.
 
 Amend rules:
 - **Never edit a done ticket.** Never renumber. New work gets a new group prefix and subfolder (see ticket-format.md), e.g. `S1-1` under `plan/tickets/s1/`.
