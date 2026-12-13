@@ -35,9 +35,9 @@ Write the result into STATE.md (`limits:` line). Thresholds:
   Codex-only steps continue (implementers, Astra reviewer, CodeRabbit, Codex verifier).
 - 7-day window ≥ 90 % → Claude roles paused until the weekly reset; tell the user the reset time;
   Codex work continues; every Fable or Opus step is queued in STATE.md as `pending Claude`.
-- The model-scoped window for Fable ≥ 90 % → Fable roles move to Opus (the Claude review seat on
-  Opus-written code, stated as "same model as the author"); the main thread finishes its current
-  step and pauses.
+- The model-scoped window for Fable ≥ 90 % → Fable roles move to Opus (the Claude review seat
+  included, stated in the report; on Opus-written code as "same model as the author"); the main
+  thread finishes its current step and pauses.
 
 ## 2. Pace — rules that hold even without the script
 

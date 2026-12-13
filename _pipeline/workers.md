@@ -6,24 +6,24 @@ they name the role (`implementer-ui`, `reviewer-claude`, …) or at most the ven
 seat, a Codex worker).
 Which role a ticket gets, and at what effort, is decided by `routing.md` in this folder.
 
-## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed)
+## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed; 2026-12-13: Fable 5.2 replaces Opus as the Claude seat, every Astra role on GPT-6.3 Astra)
 
 | Role | instanceId | model | reasoningEffort | Used by |
 |---|---|---|---|---|
 | implementer-sol | codex | gpt-6.1-sol (fallback gpt-5.6-sol) | routing.md: medium or high | small, mechanical tickets; scoped fixes |
-| implementer-astra | codex | gpt-6-astra (fallback gpt-5.6-terra) | routing.md: high or xhigh | server, contracts, client-runtime, hard tickets |
+| implementer-astra | codex | gpt-6.3-astra (fallback gpt-6-astra) | routing.md: high or xhigh | server, contracts, client-runtime, hard tickets |
 | implementer-ui | claudeAgent | claude-opus-5-5 | high; xhigh when the ticket says `Effort: xhigh` | web and mobile UI tickets |
 | planner | the implementer role that will build the ticket | same as that implementer | the approach discussion before hard or wander-prone tickets (routing.md) |
 | sub-orchestrator | claudeAgent | claude-opus-5-5 | high | run-track: runs one ticket's /build loop in its own thread |
-| verifier | codex / gpt-6-astra / high — or claudeAgent / claude-fable-5-2 / high when the acceptance exercises the Claude provider or the app's Claude session, or a Codex verifier already failed the item | | build (exercises acceptance by running the app) |
-| reviewer-claude | claudeAgent | claude-opus-5-5 — claude-fable-5-2 (never above high, even with `thorough`) when implementer-ui (Opus) wrote the change, so no model reviews its own work | high; xhigh with `thorough` | multi-review, every round |
-| reviewer-astra | codex | gpt-6-astra | high; xhigh with `thorough` | multi-review, every round |
+| verifier | codex / gpt-6.3-astra / high — or claudeAgent / claude-fable-5-2 / high when the acceptance exercises the Claude provider or the app's Claude session, or a Codex verifier already failed the item | | build (exercises acceptance by running the app) |
+| reviewer-claude | claudeAgent | claude-fable-5-2 — claude-opus-5-5 when a Fable session wrote the change, so no model reviews its own work | Fable: high, even with `thorough` (its cap); Opus: high, xhigh with `thorough` | multi-review, every round |
+| reviewer-astra | codex | gpt-6.3-astra (fallback gpt-6-astra) | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-sol | codex | gpt-6.1-sol | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-coderabbit | CLI, not an agent | coderabbit | — | multi-review, round 1 only |
 | fixer | routing.md: UI → implementer-ui; server, contracts, client-runtime → implementer-astra; mechanical → implementer-sol | | multi-review steps 4 and 6: fixes, or disagrees with evidence |
 | plan-critic | codex | gpt-5.6-terra | medium | plan (reads the plan as the implementer would) |
 | snapper | codex | gpt-6.1-sol | medium | build visual step, via the project's own `snap` skill |
-| deep-diver | codex | gpt-6-astra | high | the repo's `.agents/skills/upstream-watch` skill (UW-D7). Ships in the open-source repo, so it carries its own Worker line mirroring this row; change both together. |
+| deep-diver | codex | gpt-6.3-astra | high | the repo's `.agents/skills/upstream-watch` skill (UW-D7; track archived 2026-12-05, the skill was never committed). If it ever ships, its own Worker line must mirror this row. |
 
 Codex effort values the pipeline uses: `xhigh`, `high`, `medium`, `low`. The 0.0.47 catalog
 also lists `max` / `ultra`; routing.md never asks for them. A Codex
@@ -35,17 +35,18 @@ Model-tier rules:
   never a server or contracts implementer, never the main track orchestrator unless the user says so.
 - Fable 5.2 (the user, 2026-11-11): effort `high` at most, in every role and every skill; never `xhigh` or above.
 - Fable is the scarce pool (about half the Claude allowance goes to Fable, Theo Sept 2026). It
-  reviews only changes Opus wrote, verifies when Claude matters, and runs the main thread. Never
-  an implementer.
-- Rejected at spawn: `claude-fable-5-2` → `claude-fable-5-1`; `gpt-6-astra` → `gpt-5.6-terra`;
-  `gpt-6.1-sol` → `gpt-5.6-sol`. Retry once, same effort, and say so in the report.
+  is the Claude review seat in every round (the user, 2026-12-13), verifies when Claude matters,
+  and runs the main thread. Never an implementer.
+- Rejected at spawn: `claude-fable-5-2` → `claude-fable-5-1`; `gpt-6.3-astra` → `gpt-6-astra`
+  (6.3 needs Codex CLI 0.177.1 or newer); `gpt-6.1-sol` → `gpt-5.6-sol`. Retry once, same
+  effort, and say so in the report.
 - Usage limits (Claude or Codex): follow `limits.md` in this folder — read the windows before
   spending, pace Claude children, snapshot the tree, pause the step, set the alarm, resume.
-  Never swap a Codex model into a Claude role silently; a review of Opus-written code with Fable
-  out may run with Opus as the Claude reviewer, stated as "same model as the author".
+  Never swap a Codex model into a Claude role silently; with Fable out, the Claude review seat
+  runs on Opus and the report says so (on Opus-written code, as "same model as the author").
 
-**Independence note (updated 2026-10-30):** the reviewers are one Claude seat (Opus, or Fable
-for Opus-written code), two OpenAI seats (Astra and Sol) and CodeRabbit: two vendors and three
+**Independence note (updated 2026-12-13):** the reviewers are one Claude seat (Fable, or Opus
+for Fable-written code), two OpenAI seats (Astra and Sol) and CodeRabbit: two vendors and three
 agent seats, plus one outside tool. Astra and Sol share blind spots, so a finding only the Claude
 seat raised deserves the same weight as one both Codex seats raised. Disagreements are settled in
 rounds (council-style): the fixer answers with evidence, the reviewer checks it; there are no

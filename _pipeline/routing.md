@@ -27,13 +27,13 @@ server phase routed as M/L and client phase as UI, the second told exactly what 
   the best Codex at server and Effect code and at finding ticket-vs-code gaps while planning.
   Shares Sol's blind spots (same vendor), so a review always has a Claude seat too. Can
   drift into "improvements"; fence it with the plan it proposed.
-- **Codex Terra** (plan-critic; Astra's fallback). Cheap second opinion on a plan.
-- **Claude Opus 5.5** (implementer-ui, sub-orchestrator, reviewer-claude except on its own UI code).
+- **Codex Terra** (plan-critic). Cheap second opinion on a plan.
+- **Claude Opus 5.5** (implementer-ui, sub-orchestrator; reviewer-claude only on Fable-written code or when Fable is out).
   Best at React and React Native structure and at judging other workers' reports. Draws on the
   full Claude allowance, which is why it orchestrates tickets instead of Fable. Died once on
   repeated API errors mid-task (2026-09-06): when an Opus child ends `error`, inspect
   `git status --short` for half-done wiring before deciding anything.
-- **Claude Fable 5.2** (effort high at most; main orchestrator, reviewer-claude on Opus-written UI code, verifier when
+- **Claude Fable 5.2** (effort high at most; main orchestrator, reviewer-claude, verifier when
   Claude matters). The strongest judge and strictest reviewer; the scarce pool. Spend it on
   judgement, never on typing code.
 - **CodeRabbit.** The only reviewer from outside both vendors. Free tier: about 3 reviews per
