@@ -6,7 +6,7 @@ they name the role (`implementer-ui`, `reviewer-claude`, …) or at most the ven
 seat, a Codex worker).
 Which role a ticket gets, and at what effort, is decided by `routing.md` in this folder.
 
-## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed; 2026-12-13: Fable 5.2 replaces Opus as the Claude seat, every Astra role on GPT-6.3 Astra)
+## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed; 2026-12-13: Fable 5.2 replaces Opus as the Claude seat, every Astra role on GPT-6.3 Astra; 2026-12-19: plan-critic on GPT-6.1 Terra, since GPT-5.6 Terra left the catalog)
 
 | Role | instanceId | model | reasoningEffort | Used by |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Which role a ticket gets, and at what effort, is decided by `routing.md` in this
 | reviewer-sol | codex | gpt-6.1-sol | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-coderabbit | CLI, not an agent | coderabbit | — | multi-review, round 1 only |
 | fixer | routing.md: UI → implementer-ui; server, contracts, client-runtime → implementer-astra; mechanical → implementer-sol | | multi-review steps 4 and 6: fixes, or disagrees with evidence |
-| plan-critic | codex | gpt-5.6-terra | medium | plan (reads the plan as the implementer would) |
+| plan-critic | codex | gpt-6.1-terra | medium | plan (reads the plan as the implementer would) |
 | snapper | codex | gpt-6.1-sol | medium | build visual step, via the project's own `snap` skill |
 | deep-diver | codex | gpt-6.3-astra | high | the repo's `.agents/skills/upstream-watch` skill (UW-D7; track archived 2026-12-05, the skill was never committed). If it ever ships, its own Worker line must mirror this row. |
 
