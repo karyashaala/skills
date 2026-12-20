@@ -89,9 +89,15 @@ backend is live.
 commands: codex roles `codex exec -c model="<model>" -c model_reasoning_effort="<effort>" "<prompt>"`
 (retry once without the `-c` flags if the model is rejected); claudeAgent roles via the Agent tool
 (`subagent_type: "general-purpose"`, `model: "opus"` or `"fable"` per the role). CodeRabbit is
-always a CLI: `coderabbit review --agent --type uncommitted --include-untracked > /tmp/multi-review-<ID>/coderabbit.txt`
-(or `--committed --base-commit <sha>`; free tier ≈ 3 reviews per hour and a 150-file cap, so run
-it per directory with `--dir`). Say in the final report that Backend C was used.
+always a CLI: `coderabbit review --agent --uncommitted --include-untracked --fresh > /tmp/multi-review-<ID>/coderabbit.txt`
+(or, for committed work, `--committed --base-commit <sha>` in place of `--uncommitted --include-untracked`).
+Free tier ≈ 3 reviews per hour and a 150-file cap. Split into `--dir` runs only when CodeRabbit
+rejects the change as too large (too many files, or over its 100 MiB request limit): each run
+writes its own numbered `coderabbit-<n>.txt` in place of `coderabbit.txt`, and every one is read.
+`--fresh` (CLI 1.0.0 has it, 0.7.6 does not; `coderabbit update`) reviews the selected changes
+from scratch instead of reusing CodeRabbit's last local review. Never pass `--use-credits`, and
+never run `coderabbit verify` or `coderabbit code`: they can spend paid credits. Say in the final
+report that Backend C was used.
 
 **Independence rule (all backends):** parallel workers never see each other's output. Spawn all
 of them first, then collect. Never paste one worker's findings into another worker's prompt.
