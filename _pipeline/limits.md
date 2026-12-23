@@ -15,7 +15,9 @@ Facts (verified 2026-10-17 in the app's code, except where dated):
   orchestrator either.
 - Claude Code's own cron tools are session-only, and whether they survive a turn boundary
   inside the app is unverified: do not rely on them for a wake-up. A background Bash command
-  (`run_in_background`) does survive one; its completion woke the thread (2026-10-31). A
+  (`run_in_background`) does survive one; its completion woke the thread (2026-10-31). That holds
+  for the main thread only: a delegated child's background commands are killed when its turn ends
+  (2026-12-22 DM6). A
   Monitor stopped when the session restarted between turns (2026-11-11).
 
 ## 1. Prevent — read the limits before spending (when the script can)

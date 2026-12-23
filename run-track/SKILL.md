@@ -196,7 +196,12 @@ notice its own death; STATE.md and the report files are what make a dead orchest
 > plan/CORRECTIONS.md as /build Step 1 describes. One approval per ticket; a second stop means
 > FINAL with VERDICT fail and the reason. A stuck-finding question from /multi-review is not a
 > stop and does not use the approval. Every time you end a turn to wait for a child, end with
-> the status block from mailbox.md marked INTERIM. When the review has committed, end with
+> the status block from mailbox.md marked INTERIM. Never end a turn while a background command you need is
+> still running: a delegated thread's background commands are killed when its turn ends, and
+> nothing wakes it. Run long commands such as `vp run check:changed` in the foreground with the Bash
+> timeout at 600000; if one moves to the background, keep the turn alive with a foreground wait
+> loop until it exits. Set any usage-limit alarm with `schedule_task` bound to your thread
+> (limits.md section 4), never a background sleep. When the review has committed, end with
 > FINAL: the commit sha; which models actually ran, from the spawn echoes; /multi-review's LOG
 > string (rounds, scores, findings fixed / dropped / declined / to the user); corrective runs; what you noticed and left alone; one plain-English lesson for a
 > beginner. Do not do the close-out (ticket Status, LOG, plan commit); the main thread does it.
@@ -254,10 +259,14 @@ non-obvious thing it taught about the codebase, in plain English.
   here as messages (no, 2026-10-26 PB1–PB4; yes, 2026-11-11 T-M0: each INTERIM turn end arrives as a
   "[completed]" provider-continuation task. This thread's Monitors were stopped when its session
   restarted between turns, so the INTERIM messages are the reliable channel); `t3_thread_send` from this thread in a turn
-  woken by a Monitor event (no, 2026-10-26: `parent_not_active`; the inbox line still worked); a
+  woken by a Monitor event (no, 2026-10-26: `parent_not_active`; the inbox line still worked; yes, 2026-12-20 DM2:
+  mode `auto` started a new run in the idle sub-orchestrator thread and returned a new `taskId`); a
   sub-orchestrator's `schedule_task` alarm wakes it after a limit reset (yes, 2026-10-26 PB4: fired
-  18:22, it resumed and deleted the task); a child's AskUserQuestion reaching the user (unknown — no
-  sub-orchestrator asked in PB1–PB4).
+  18:22, it resumed and deleted the task); a sub-orchestrator's background-Bash alarm does not (no,
+  2026-12-20 DM2: set for 19:01, the thread sat idle until the main thread's `t3_thread_send` at 19:18); a sub-orchestrator's background Bash command survives its own turn end (no, 2026-12-22 DM6: its background `vp run check:changed` output ended `[killed]` a minute after the INTERIM turn end; the template now says to keep the turn alive instead); a child's AskUserQuestion reaching the user (yes, 2026-12-20 DM1: it arrives in this thread as
+  "Delegated task … is blocked on a question"; read it with `t3_pending_request` action `read`
+  (the threadId and requestId the message names), ask the user from this thread, then answer with
+  action `respond`, `answers` keyed by the question's `id`).
 - Track worktree (2026-10-30): `t3_worktree_handoff` with `continuationPrompt` resumes the run
   inside the worktree (yes, 2026-11-11 T-M0); a delegated child starts in the parent's worktree (yes, 2026-11-11 T-M0: the T01
   sub-orchestrator printed the track worktree as its `pwd`); `watch_pull_request` wakes on green when the repo has no
