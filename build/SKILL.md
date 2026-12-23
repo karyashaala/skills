@@ -18,7 +18,7 @@ Read first, every run:
 
 - **The implementer writes the code.** The orchestrator never implements a ticket itself. Exception: only if the user explicitly says so for that ticket.
 - **The verifier exercises acceptance** by running the app. Reading code does not count.
-- **/multi-review is the single review layer:** three agent reviewers plus CodeRabbit, rounds until they are satisfied (the fixer fixes or disagrees with evidence), build+test gate, commit. Build does NOT run its own auditors first — that used to review the same diff twice and doubled the cost.
+- **/multi-review is the single review layer:** four agent reviewers plus CodeRabbit, rounds until they are satisfied (the fixer fixes or disagrees with evidence), build+test gate, commit. Build does NOT run its own auditors first — that used to review the same diff twice and doubled the cost.
 - **The orchestrator routes and judges.** It writes the brief, reads the workers' compact reports, spot-reads only the lines a disputed finding cites, and makes every decision.
 
 ## Reading discipline — size-gated
@@ -98,7 +98,7 @@ Screenshots never justify checking a `(device)` box.
 
 ## Step 6 — review and commit
 
-Invoke the `multi-review` skill with `brief <scratchpad path>`, and `thorough` if the ticket touches auth, permissions, payments, data deletion, sync or concurrency, or the brief's size is serious product. It runs reviewer-claude, reviewer-astra, reviewer-sol and CodeRabbit, has the fixer role routing.md names answer every finding, re-checks in rounds (3, or 5 with `thorough`) until the reviewers are satisfied, gates on build + tests, and commits. Never commit red code.
+Invoke the `multi-review` skill with `brief <scratchpad path>`, and `thorough` if the ticket touches auth, permissions, payments, data deletion, sync or concurrency, or the brief's size is serious product. It runs reviewer-claude, reviewer-astra, reviewer-sol, reviewer-gemini and CodeRabbit, has the fixer role routing.md names answer every finding, re-checks in rounds (3, or 5 with `thorough`) until the reviewers are satisfied, gates on build + tests, and commits. Never commit red code.
 
 ## Step 7 — close out
 

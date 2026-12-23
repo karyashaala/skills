@@ -6,7 +6,7 @@ they name the role (`implementer-ui`, `reviewer-claude`, …) or at most the ven
 seat, a Codex worker).
 Which role a ticket gets, and at what effort, is decided by `routing.md` in this folder.
 
-## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed; 2026-12-13: Fable 5.2 replaces Opus as the Claude seat, every Astra role on GPT-6.3 Astra; 2026-12-19: plan-critic on GPT-6.1 Terra, since GPT-5.6 Terra left the catalog)
+## Roles (lineup set by the user 2026-10-17; review seats changed 2026-10-30: Opus + Astra + Sol + CodeRabbit in rounds, refuters removed; 2026-12-13: Fable 5.2 replaces Opus as the Claude seat, every Astra role on GPT-6.3 Astra; 2026-12-19: plan-critic on GPT-6.1 Terra, since GPT-5.6 Terra left the catalog; 2026-12-22: Gemini 4 Neon joins as a Google review seat)
 
 | Role | instanceId | model | reasoningEffort | Used by |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Which role a ticket gets, and at what effort, is decided by `routing.md` in this
 | reviewer-claude | claudeAgent | claude-fable-5-2 — claude-opus-5-5 when a Fable session wrote the change, so no model reviews its own work | Fable: high, even with `thorough` (its cap); Opus: high, xhigh with `thorough` | multi-review, every round |
 | reviewer-astra | codex | gpt-6.3-astra (fallback gpt-6-astra) | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-sol | codex | gpt-6.1-sol | high; xhigh with `thorough` | multi-review, every round |
+| reviewer-gemini | antigravity | gemini-4-neon (no fallback) | high; xhigh with `thorough` | multi-review, every round |
 | reviewer-coderabbit | CLI, not an agent | coderabbit | — | multi-review, round 1 only |
 | fixer | routing.md: UI → implementer-ui; server, contracts, client-runtime → implementer-astra; mechanical → implementer-sol | | multi-review steps 4 and 6: fixes, or disagrees with evidence |
 | plan-critic | codex | gpt-6.1-terra | medium | plan (reads the plan as the implementer would) |
@@ -37,20 +38,27 @@ Model-tier rules:
 - Fable is the scarce pool (about half the Claude allowance goes to Fable, Theo Sept 2026). It
   is the Claude review seat in every round (the user, 2026-12-13), verifies when Claude matters,
   and runs the main thread. Never an implementer.
+- Gemini 4 Neon (the user, 2026-12-22): the Google review seat only; never an implementer or
+  fixer. It runs on the user's Google One AI plan through the Antigravity provider signed in
+  with a Google account. Never the Gemini API key sign-in, which bills per use, and never the
+  Claude models Antigravity also lists: they use up the plan's AI credits fast.
 - Rejected at spawn: `claude-fable-5-2` → `claude-fable-5-1`; `gpt-6.3-astra` → `gpt-6-astra`
   (6.3 needs Codex CLI 0.177.1 or newer); `gpt-6.1-sol` → `gpt-5.6-sol`. Retry once, same
-  effort, and say so in the report.
+  effort, and say so in the report. `gemini-4-neon` has no fallback: the Google seat is down
+  for that run (one reviewer down, said out loud); afterwards read `orchestrator_capabilities`
+  for the current Neon id and update the table.
 - Usage limits (Claude or Codex): follow `limits.md` in this folder — read the windows before
   spending, pace Claude children, snapshot the tree, pause the step, set the alarm, resume.
   Never swap a Codex model into a Claude role silently; with Fable out, the Claude review seat
   runs on Opus and the report says so (on Opus-written code, as "same model as the author").
 
-**Independence note (updated 2026-12-13):** the reviewers are one Claude seat (Fable, or Opus
-for Fable-written code), two OpenAI seats (Astra and Sol) and CodeRabbit: two vendors and three
-agent seats, plus one outside tool. Astra and Sol share blind spots, so a finding only the Claude
-seat raised deserves the same weight as one both Codex seats raised. Disagreements are settled in
-rounds (council-style): the fixer answers with evidence, the reviewer checks it; there are no
-refuters. Never drop CodeRabbit silently; a rate limit is "lower confidence", said out loud.
+**Independence note (updated 2026-12-22):** the reviewers are one Claude seat (Fable, or Opus
+for Fable-written code), two OpenAI seats (Astra and Sol), one Google seat (Gemini) and
+CodeRabbit: three vendors and four agent seats, plus one outside tool. Astra and Sol share blind
+spots, so a finding only the Claude seat or only the Google seat raised deserves the same weight
+as one both Codex seats raised. Disagreements are settled in rounds (council-style): the fixer
+answers with evidence, the reviewer checks it; there are no refuters. Never drop CodeRabbit or
+the Google seat silently; a rate limit is "lower confidence", said out loud.
 
 ## Dispatch — two backends; detect the live one at the start of every run
 
@@ -70,6 +78,7 @@ backend is live.
    `target`:
    - Codex: `{ providerInstanceId: "codex", model: "<id>", options: { reasoningEffort: "<effort>" } }`
    - Claude: `{ providerInstanceId: "claudeAgent", model: "<id>", options: { effort: "<effort>" } }`
+   - Google: `{ providerInstanceId: "antigravity", model: "<id>", options: { thought_level: "<effort>" } }`
    Omitted fields inherit from this thread (provider, model, runtime mode). Always set `target`.
 3. The result returns `taskId` and `childThreadId` and echoes `providerInstanceId` and `model`
    (not effort). Write both ids into STATE.md and state the echo in the final report.
@@ -88,7 +97,8 @@ backend is live.
 **Backend C — no app tools** (plain terminal session). From the repo root, as background
 commands: codex roles `codex exec -c model="<model>" -c model_reasoning_effort="<effort>" "<prompt>"`
 (retry once without the `-c` flags if the model is rejected); claudeAgent roles via the Agent tool
-(`subagent_type: "general-purpose"`, `model: "opus"` or `"fable"` per the role). CodeRabbit is
+(`subagent_type: "general-purpose"`, `model: "opus"` or `"fable"` per the role). The Google
+seat has no terminal path: it is down under Backend C, and the report says so. CodeRabbit is
 always a CLI: `coderabbit review --agent --uncommitted --include-untracked --fresh > /tmp/multi-review-<ID>/coderabbit.txt`
 (or, for committed work, `--committed --base-commit <sha>` in place of `--uncommitted --include-untracked`).
 Free tier ≈ 3 reviews per hour and a 150-file cap. Split into `--dir` runs only when CodeRabbit

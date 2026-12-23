@@ -9,6 +9,10 @@ Facts (verified 2026-10-17 in the app's code, except where dated):
 - Codex has its own usage limits (ChatGPT 5-hour and weekly windows). The app tracks them
   (`account/rateLimits`), but no tool shows them to the orchestrator: a Codex child's error
   text is all there is.
+- The Google seat (Antigravity) has its own 5-hour and weekly quota on the user's Google One
+  plan (2026-12-22). When it runs out, Antigravity spends the plan's included AI credits; more
+  credits are a manual purchase, and reviews never justify one. No tool shows this quota to the
+  orchestrator either.
 - Claude Code's own cron tools are session-only, and whether they survive a turn boundary
   inside the app is unverified: do not rely on them for a wake-up. A background Bash command
   (`run_in_background`) does survive one; its completion woke the thread (2026-10-31). A
@@ -32,9 +36,10 @@ seconds, `date -r <n>`). A dead Claude child's log carries its `errorMessage` an
 Run it at Step 0 of a run, before every Claude spawn, and after every Claude child report.
 Write the result into STATE.md (`limits:` line). Thresholds:
 - 5-hour window ≥ 80 % → start no new Claude child; set the alarm (section 4) for that reset;
-  Codex-only steps continue (implementers, Astra reviewer, CodeRabbit, Codex verifier).
+  Codex and Google steps continue (implementers, the Astra, Sol and Gemini reviewers, CodeRabbit,
+  Codex verifier).
 - 7-day window ≥ 90 % → Claude roles paused until the weekly reset; tell the user the reset time;
-  Codex work continues; every Fable or Opus step is queued in STATE.md as `pending Claude`.
+  Codex and Google work continues; every Fable or Opus step is queued in STATE.md as `pending Claude`.
 - The model-scoped window for Fable ≥ 90 % → Fable roles move to Opus (the Claude review seat
   included, stated in the report; on Opus-written code as "same model as the author"); the main
   thread finishes its current step and pauses.
@@ -57,12 +62,16 @@ Write the result into STATE.md (`limits:` line). Thresholds:
   otherwise from the message, otherwise assume the next 5-hour reset ≤ 5 h away.
 - Codex child: same patterns plus `quota|too many requests|try again`. No reset time → wait
   60 minutes, then retry that one child once; a second hit pauses Codex roles until the user says.
+- Google child: the Codex patterns plus `RESOURCE_EXHAUSTED|credits`. No wait and no retry: the
+  Google seat is down for the rest of the run (one reviewer down, said out loud), and nothing
+  waits on a catch-up review.
 - The orchestrator itself: it cannot see its own death. Mitigation is section 5: STATE.md is
   rewritten before every spawn and after every report, and reports also live on disk.
 
 ## 4. Pause and wake
 
-On a limit hit, in this order:
+On a Claude or Codex limit hit, in this order (a Google limit only takes its seat out of the run,
+section 3):
 1. `git diff > .scratch/orchestrate/<ID>/partial-<HHMM>.patch` if the tree is dirty. Never
    stash, reset or discard; the next worker continues from the tree.
 2. STATE.md: the affected step → `paused (claude|codex limit, resets <local time>)`, the
@@ -70,12 +79,13 @@ On a limit hit, in this order:
 2b. A dead verifier leaves its sandbox running (2026-10-17: three hours). Kill every PID its
    `progress.md` names in a `pid` line without a matching `killed` line, by PID only, and
    confirm the ports are free before anything else starts a sandbox.
-3. Continue every step that needs only the other provider. The Claude seat paused by a Claude
-   limit → finish the rounds with Astra, Sol and CodeRabbit, commit, keep the ticket
+3. Continue every step that needs only the other providers. The Claude seat paused by a Claude
+   limit → finish the rounds with Astra, Sol, Gemini and CodeRabbit, commit, keep the ticket
    `in progress`, record `pending Claude review` in STATE.md; the ticket closes only after the
    Claude seat reviewed the committed range: its round-1 prompt alone, with `git show <sha>` in
    place of `git status` and `git diff`; a real finding is fixed by the fixer as a new commit. Both Codex seats paused by a Codex limit → the same,
-   the other way round.
+   the other way round: finish with the Claude seat, Gemini and CodeRabbit, and record
+   `pending Codex review`.
 4. Set the alarm when the reset is within 6 hours; beyond that, tell the user the reset time and
    stop the run cleanly.
    - Backend B: `schedule_task` with `{type:"fixed_time", timeOfDay:"<HH:MM>"}`,

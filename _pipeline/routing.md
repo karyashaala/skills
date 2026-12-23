@@ -25,7 +25,7 @@ server phase routed as M/L and client phase as UI, the second told exactly what 
   give it an open design question.
 - **Codex Astra** (implementer-astra, reviewer-astra, verifier, deep-diver). Stronger reasoning;
   the best Codex at server and Effect code and at finding ticket-vs-code gaps while planning.
-  Shares Sol's blind spots (same vendor), so a review always has a Claude seat too. Can
+  Shares Sol's blind spots (same vendor), so a review always has a Claude seat and a Google seat too. Can
   drift into "improvements"; fence it with the plan it proposed.
 - **Codex Terra** (plan-critic). Cheap second opinion on a plan.
 - **Claude Opus 5.5** (implementer-ui, sub-orchestrator; reviewer-claude only on Fable-written code or when Fable is out).
@@ -36,8 +36,12 @@ server phase routed as M/L and client phase as UI, the second told exactly what 
 - **Claude Fable 5.2** (effort high at most; main orchestrator, reviewer-claude, verifier when
   Claude matters). The strongest judge and strictest reviewer; the scarce pool. Spend it on
   judgement, never on typing code.
-- **CodeRabbit.** The only reviewer from outside both vendors. Free tier: about 3 reviews per
-  hour, 150-file cap. Its loss is a stated confidence drop, never a footnote.
+- **Google Gemini 4 Neon** (reviewer-gemini; added 2026-12-22). The third model vendor, so its
+  blind spots differ from both Claude's and the two Codex seats'. Review only. Its strengths
+  here are still unknown; multi-review's report says how many of its findings held up. Runs on
+  the Google One plan's quota.
+- **CodeRabbit.** The only reviewer that is a review tool, not an agent seat. Free tier: about 3
+  reviews per hour, 150-file cap. Its loss is a stated confidence drop, never a footnote.
 
 ## Approach discussion (the planner)
 
@@ -86,8 +90,9 @@ finding.
 
 ## Reviewers
 
-Always reviewer-claude + reviewer-astra + reviewer-sol, plus reviewer-coderabbit in round 1, all
-spawned together before any is collected. Later rounds re-run the three agent seats only.
+Always reviewer-claude + reviewer-astra + reviewer-sol + reviewer-gemini, plus
+reviewer-coderabbit in round 1, all spawned together before any is collected. Later rounds
+re-run the four agent seats only.
 Disagreements are settled in rounds, not by refuters (multi-review Steps 4–5). `thorough` (5
 rounds instead of 3, xhigh) when the tier says so or the diff touches auth, permissions, data
 deletion, sync, concurrency, or migrations.

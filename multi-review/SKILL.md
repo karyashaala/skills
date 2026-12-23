@@ -1,6 +1,6 @@
 ---
 name: multi-review
-description: Review and commit the uncommitted changes in rounds — three agent reviewers (one Claude seat, two Codex seats) plus CodeRabbit in round 1, one ledger of findings with stable ids, the fixer answers every finding (fix, disagree with evidence, or decline as out of scope), each reviewer re-checks only the changed code and its own findings, a score out of 10 per reviewer per round, build + test gate, one commit. Called by /build and /run-track; also usable standalone. Pass `thorough` or `brief <path>`.
+description: Review and commit the uncommitted changes in rounds — four agent reviewers (one Claude seat, two Codex seats, one Google seat) plus CodeRabbit in round 1, one ledger of findings with stable ids, the fixer answers every finding (fix, disagree with evidence, or decline as out of scope), each reviewer re-checks only the changed code and its own findings, a score out of 10 per reviewer per round, build + test gate, one commit. Called by /build and /run-track; also usable standalone. Pass `thorough` or `brief <path>`.
 disable-model-invocation: true
 ---
 
@@ -40,7 +40,7 @@ If a brief path was passed, use it — but first grep it for claims (`pass`, `ve
 2. **Standards criteria S1…S6** pasted verbatim from the repo's `plan/STANDARDS.md` section 5, when that file exists.
 3. **The reviewer format** from `report-format.md`, verbatim.
 
-## Step 2 — round 1: four independent reviews, in parallel
+## Step 2 — round 1: five independent reviews, in parallel
 
 Snapshot the tree first (the snapshot is what later rounds diff against; it never touches the real index):
 
@@ -49,10 +49,10 @@ idx=/tmp/multi-review-<ID>/index; cp "$(git rev-parse --git-path index)" "$idx"
 GIT_INDEX_FILE="$idx" git add -A && GIT_INDEX_FILE="$idx" git write-tree   # prints <tree-1>
 ```
 
-Then spawn all four at once so none waits on another. None of them is the orchestrator.
+Then spawn all five at once so none waits on another. None of them is the orchestrator.
 
-1. **reviewer-coderabbit** — background CLI command from the repo root (see workers.md), output redirected to `/tmp/multi-review-<ID>/coderabbit.txt`. Rate-limited or failed → say so and continue. It is the only reviewer from outside both vendors, so its loss is a real confidence drop — name it in the report. It runs in round 1 only; it cannot answer replies.
-2. **reviewer-claude**, **reviewer-astra**, **reviewer-sol** — the same prompt, each independently:
+1. **reviewer-coderabbit** — background CLI command from the repo root (see workers.md), output redirected to `/tmp/multi-review-<ID>/coderabbit.txt`. Rate-limited or failed → say so and continue. It is the only reviewer that is a review tool rather than an agent, so its loss is a real confidence drop — name it in the report. It runs in round 1 only; it cannot answer replies.
+2. **reviewer-claude**, **reviewer-astra**, **reviewer-sol**, **reviewer-gemini** — the same prompt, each independently:
    > You are an independent code reviewer. You did not write this code. Read the brief at \<path\>. Run `git status --short` and `git diff`, and read every untracked file in full — new files are part of the change. Review every hunk of the uncommitted changes for correctness bugs first (concrete misbehavior, not style), then against each brief criterion. Assume the author was confident and wrong somewhere; look hardest at the places the diff treats as obvious. Check every S item in the brief against plan/STANDARDS.md: a simpler design that meets the same acceptance is a finding. Your inputs are the brief, the ticket it names, AGENTS.md, and the code — do not read anything else under `.scratch/` or `/tmp`. Do not fix anything. End with a score out of 10 for the change as it stands. Report in the brief's exact format.
 
 With `thorough`, append: "Be exhaustive — check every hunk against every criterion; include lower-confidence findings but mark them." Do NOT invoke the built-in `code-review` skill for any reviewer — its agents carry neither the brief nor the report format.
@@ -116,7 +116,9 @@ Stage all the uncommitted work (implementation + review fixes) and commit as one
   | <Claude seat's model> | 6/10 | 9/10 |
   | <Codex seat's model>  | 7/10 | 9/10 |
   | <Codex seat's model>  | 8/10 | 9/10 |
+  | <Google seat's model> | 7/10 | 9/10 |
   ```
+- The Google seat is new (2026-12-22): one line on how many of its findings were fixed and how many were dropped or declined, so the user can judge whether it earns its seat.
 - What was fixed; which findings ended `resolved` on the fixer's evidence and what the evidence was; which were declined as out of scope (the follow-up list); which went to the user and what they decided.
 - Test results and the commit hash.
 - For the caller's LOG line, one compact string: `rounds <n> · scores <reviewer> <r1>→<rN>, … · findings <fixed> fixed / <resolved-by-evidence> dropped / <declined> declined / <stuck> to the user`.
